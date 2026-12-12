@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Sunshine Meadows — Where Little Moments Grow</title>
+    <meta name="description" content="A cozy 3D village you can wander, grow, decorate and be remembered in." />
+    <meta property="og:title" content="Sunshine Meadows" />
+    <meta property="og:description" content="A cozy little village where something small is always waiting: a garden to grow, neighbours to meet, and Little Moments that happen on their own." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://d2ol7oe51mr4n9.cloudfront.net/user_3JHzunucdw14qe57YSgZGxBM3hk/2df4fbf0-bda8-41b9-a7a8-2790b491f098.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" />
+    <style>
+      :root {
+        color-scheme: light;
+        --sun: #f7d875;
+        --meadow: #a9d9a1;
+        --sky: #a9d8ed;
+        --blossom: #f3b5b8;
+        --cream: #ead7b8;
+        --paper: #fffaf1;
+        --ink: #4a4038;
+        --ink-soft: #7d6f62;
+        --line: #e4d6c2;
+        --shadow: 0 10px 30px rgba(74, 64, 56, 0.16), 0 2px 6px rgba(74, 64, 56, 0.08);
+        --radius: 20px;
+        --ui: 16px;
+        font-synthesis: none;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      [hidden] { display: none !important; }
+      html, body { height: 100%; margin: 0; overflow: hidden; }
+      body {
+        background: #bfe3d2;
+        color: var(--ink);
+        font: var(--ui) / 1.45 ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+        user-select: none;
+        touch-action: none;
+      }
+      body.large { --ui: 19px; }
+      body.huge { --ui: 22px; }
+      #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+      /* ── HUD ─────────────────────────────────────────────── */
+      #hud {
+        position: fixed; top: 0; left: 0; right: 0;
+        display: flex; align-items: flex-start; gap: 0.5rem;
+        padding: 0.75rem clamp(0.6rem, 2vw, 1.4rem);
+        pointer-events: none; z-index: 20;
+      }
+      #hud .pill, #hud nav { pointer-events: auto; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        background: rgba(255, 250, 241, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        box-shadow: 0 4px 14px rgba(74, 64, 56, 0.1);
+        backdrop-filter: blur(6px);
+        font-size: 0.92em;
+      }
+      .pill strong { font-variant-numeric: tabular-nums; }
+      .pill .dot { width: 0.62em; height: 0.62em; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px rgba(247, 216, 117, 0.28); }
+      #clockPill .sep { color: var(--ink-soft); opacity: 0.5; }
+      #coinPill { margin-left: auto; }
+      #coinPill .coin {
+        width: 1.1em; height: 1.1em; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffe9a6, var(--sun) 60%, #d9b451);
+        border: 1px solid #d9b451;
+        display: inline-block;
+      }
+      #menu { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+      #menu button, .btn {
+        font: inherit; cursor: pointer;
+        background: rgba(255, 250, 241, 0.92);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 0.44rem 0.85rem;
+        box-shadow: 0 4px 14px rgba(74, 64, 56, 0.1);
+        transition: transform 120ms ease, background 120ms ease;
+      }
+      #menu button:hover, .btn:hover { transform: translateY(-1px); background: #fff; }
+      #menu button:active, .btn:active { transform: translateY(0) scale(0.98); }
+      #menu button .ic { font-size: 1.05em; margin-right: 0.3em; }
+      .btn.primary {
+        background: linear-gradient(180deg, #ffe08b, var(--sun));
+        border-color: #e0bb52; font-weight: 700;
+      }
+      .btn.ghost { background: transparent; box-shadow: none; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+      /* ── prompt / hint / toast ────────────────────────────── */
+      #prompt {
+        position: fixed; left: 50%; bottom: clamp(5.6rem, 13vh, 8rem); transform: translateX(-50%);
+        background: rgba(255, 250, 241, 0.96);
+        border: 1px solid var(--line); border-radius: 999px;
+        padding: 0.5rem 1rem; box-shadow: var(--shadow);
+        display: flex; align-items: center; gap: 0.6rem; z-index: 22;
+        max-width: min(90vw, 30rem);
+      }
+      #prompt kbd {
+        font: inherit; font-weight: 700; font-size: 0.82em;
+        background: var(--cream); border: 1px solid #dbc7a8;
+        border-bottom-width: 3px; border-radius: 8px; padding: 0.12em 0.45em;
+      }
+      #prompt .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #hint {
+        position: fixed; left: 50%; top: clamp(3.6rem, 8vh, 5rem); transform: translateX(-50%);
+        background: rgba(255, 250, 241, 0.9); border: 1px dashed #d8c5aa;
+        color: var(--ink-soft); border-radius: 999px; padding: 0.34rem 0.9rem;
+        font-size: 0.86em; z-index: 19; max-width: 92vw; text-align: center;
+      }
+      #toast {
+        position: fixed; left: 50%; top: 4.4rem; transform: translate(-50%, -12px);
+        background: linear-gradient(160deg, #fffaf1, #fdf3e3);
+        border: 1px solid #ead9bd; border-left: 4px solid var(--blossom);
+        border-radius: 16px; padding: 0.8rem 1rem; box-shadow: var(--shadow);
+        max-width: min(92vw, 26rem); z-index: 40; opacity: 0; transition: opacity 320ms ease, transform 320ms ease;
+      }
+      #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      #toast .eyebrow { font-size: 0.74em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+      #toast .body { font-family: Georgia, "Iowan Old Style", serif; font-size: 1.1em; line-height: 1.35; }
+
+      /* ── floating labels ──────────────────────────────────── */
+      #labels { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+      .world-label {
+        position: absolute; transform: translate(-50%, -100%);
+        font-size: 0.76em; color: #4a4038;
+        background: rgba(255, 250, 241, 0.86); border: 1px solid rgba(228, 214, 194, 0.9);
+        border-radius: 999px; padding: 0.08em 0.5em; white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      }
+      .world-label.node { background: rgba(255, 250, 241, 0.95); border-color: #e8d6b6; }
+
+      /* ── touch controls ───────────────────────────────────── */
+      #touch { position: fixed; inset: 0; pointer-events: none; z-index: 21; }
+      #joy { position: fixed; width: 8.4rem; height: 8.4rem; margin: -4.2rem 0 0 -4.2rem; pointer-events: none; }
+      #joyRing {
+        width: 100%; height: 100%; border-radius: 50%;
+        background: rgba(255, 250, 241, 0.28);
+        border: 2px solid rgba(255, 250, 241, 0.7);
+        box-shadow: 0 8px 24px rgba(74, 64, 56, 0.14);
+        display: grid; place-items: center;
+        backdrop-filter: blur(2px);
+      }
+      #joyNub {
+        width: 3.6rem; height: 3.6rem; border-radius: 50%;
+        background: rgba(255, 250, 241, 0.9);
+        box-shadow: 0 4px 12px rgba(74, 64, 56, 0.2);
+      }
+      #actBtn {
+        position: fixed; right: 1.2rem; bottom: 1.6rem; width: 5.4rem; height: 5.4rem; border-radius: 50%;
+        border: 1px solid #e0bb52; background: linear-gradient(180deg, #ffe08b, var(--sun));
+        font: 700 1rem/1 inherit; color: #6b5320; box-shadow: var(--shadow); cursor: pointer;
+        pointer-events: auto;
+      }
+      #hintDrag {
+        position: fixed; left: 50%; bottom: 0.6rem; transform: translateX(-50%);
+        font-size: 0.74em; color: rgba(74, 64, 56, 0.62); z-index: 18; white-space: nowrap;
+        background: rgba(255, 250, 241, 0.5); border-radius: 999px; padding: 0.15rem 0.6rem;
+      }
+      #exitHome {
+        position: fixed; left: 50%; bottom: 2.4rem; transform: translateX(-50%);
+        z-index: 24; font: 700 0.95rem/1 inherit; cursor: pointer;
+        background: linear-gradient(180deg, #ffe08b, var(--sun));
+        border: 1px solid #e0bb52; color: #6b5320;
+        border-radius: 999px; padding: 0.7rem 1.3rem; box-shadow: var(--shadow);
+      }
+      #reactBubble {
+        position: fixed; z-index: 23; pointer-events: none;
+        width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem;
+        border-radius: 50%; display: grid; place-items: center;
+        background: rgba(255, 250, 241, 0.96);
+        border: 2px solid #e8c9a6;
+        box-shadow: 0 6px 18px rgba(74, 64, 56, 0.18);
+        font: 700 1.8rem/1 Georgia, serif; color: #c96f7e;
+        transform: scale(0.4); opacity: 0;
+        transition: transform 180ms ease-out, opacity 180ms ease-out;
+      }
+
+      /* ── sheets / panels ──────────────────────────────────── */
+      .sheet {
+        position: fixed; inset: 0; z-index: 50;
+        display: grid; place-items: center; padding: clamp(0.6rem, 3vh, 2rem);
+        background: rgba(58, 48, 40, 0.3); backdrop-filter: blur(3px);
+        opacity: 0; transition: opacity 180ms ease;
+      }
+      .sheet.show { opacity: 1; }
+      .sheet[hidden] { display: none; }
+      .card {
+        width: min(46rem, 100%); max-height: min(88vh, 52rem); overflow: auto;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: clamp(1rem, 2.4vw, 1.6rem);
+        overscroll-behavior: contain;
+        transform: translateY(8px) scale(0.99); transition: transform 180ms ease;
+      }
+      .sheet.show .card { transform: none; }
+      .card h2 { font-family: Georgia, "Iowan Old Style", serif; font-weight: 600; margin: 0 0 0.15em; font-size: 1.5em; }
+      .card .sub { color: var(--ink-soft); margin: 0 0 1rem; font-size: 0.92em; }
+      .card .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+      .card .row.end { justify-content: flex-end; }
+      .card .spread { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+      .x {
+        margin-left: auto; border: 1px solid var(--line); background: #fff; border-radius: 50%;
+        width: 2.2rem; height: 2.2rem; cursor: pointer; font: inherit; color: var(--ink-soft); flex: none;
+      }
+      .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+      .tab {
+        font: inherit; cursor: pointer; border: 1px solid var(--line); background: #fff;
+        border-radius: 999px; padding: 0.32rem 0.8rem; color: var(--ink-soft);
+      }
+      .tab[aria-selected="true"] { background: var(--cream); color: var(--ink); border-color: #d9c3a2; font-weight: 700; }
+      .grid { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); }
+      .item {
+        background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0.6rem 0.65rem;
+        display: flex; flex-direction: column; gap: 0.35rem; position: relative;
+      }
+      .item .top { display: flex; align-items: center; gap: 0.5rem; }
+      .item .ico { width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center; flex: none; }
+      .item .name { font-size: 0.9em; font-weight: 600; line-height: 1.2; padding-right: 1.5rem; }
+      .item .kind { font-size: 0.72em; color: var(--ink-soft); text-transform: capitalize; }
+      .item .count { position: absolute; right: 0.5rem; top: 0.5rem; font-size: 0.75em; color: var(--ink-soft); }
+      .item .price { font-size: 0.82em; color: #9a7a2f; }
+      .item button { font: inherit; font-size: 0.78em; cursor: pointer; border-radius: 999px; border: 1px solid var(--line); background: var(--cream); padding: 0.24rem 0.5rem; }
+      .item.locked { opacity: 0.55; background: repeating-linear-gradient(135deg, #fffaf1, #fffaf1 6px, #fbf3e6 6px, #fbf3e6 12px); }
+      .item.locked .ico { filter: grayscale(1) opacity(0.5); }
+      .item .swatch { width: 100%; height: 2.2rem; border-radius: 10px; border: 1px solid var(--line); }
+
+      .opt-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.3rem 0 1rem; }
+      .opt {
+        width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); display: grid; place-items: center; font-size: 0.8em;
+        background: #fff;
+      }
+      .opt[aria-pressed="true"] { border-color: #d9a83c; box-shadow: 0 0 0 3px rgba(247, 216, 117, 0.4); }
+      .opt.wide { width: auto; border-radius: 999px; padding: 0 0.75rem; height: 2.2rem; font-size: 0.82em; }
+      label.field { display: block; font-size: 0.82em; color: var(--ink-soft); margin: 0.8rem 0 0.25rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      input[type="text"] {
+        font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line);
+        border-radius: 12px; padding: 0.55rem 0.75rem; width: 100%;
+      }
+      .hearts { letter-spacing: 0.1em; color: #e8848c; }
+      .statline { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); font-size: 0.9em; }
+      .muted { color: var(--ink-soft); }
+      .big-quote { font-family: Georgia, "Iowan Old Style", serif; font-size: 1.2em; line-height: 1.45; }
+
+      /* creator */
+      #creator {
+        position: fixed; inset: 0; z-index: 55; display: grid; place-items: center;
+        background: radial-gradient(120% 90% at 50% 0%, rgba(255, 250, 241, 0.2), rgba(46, 38, 32, 0.42));
+        padding: clamp(0.6rem, 3vh, 2rem);
+      }
+      #creator[hidden] { display: none; }
+      #creator .card { width: min(40rem, 100%); display: flex; flex-direction: column; }
+      #creator .card .row.end {
+        position: sticky; bottom: 0; z-index: 2;
+        background: var(--paper); border-top: 1px solid var(--line);
+        padding: 0.8rem 0 0.4rem; margin-top: 0.6rem;
+        border-radius: 0 0 var(--radius) var(--radius);
+        box-shadow: 0 -8px 14px -12px rgba(74, 64, 56, 0.4);
+      }
+      .brandmark { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.2rem; }
+      .brandmark .sun { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #fff3c4, var(--sun) 62%, #e2b94f); box-shadow: 0 0 0 6px rgba(247, 216, 117, 0.25); }
+      .brandmark h1 { font-family: Georgia, serif; font-size: 1.9em; margin: 0; letter-spacing: -0.01em; }
+      .brandmark .tag { font-size: 0.85em; color: var(--ink-soft); }
+      .preview-hint { font-size: 0.85em; color: var(--ink-soft); }
+
+      /* talking */
+      .talker { display: flex; gap: 0.9rem; align-items: center; margin-bottom: 0.8rem; }
+      .portrait {
+        width: 4.4rem; height: 4.4rem; border-radius: 50%; flex: none;
+        display: grid; place-items: center; font-size: 2rem;
+        box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.7), 0 6px 16px rgba(0, 0, 0, 0.1);
+      }
+      .gift-list { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+      .gift-list button { font: inherit; font-size: 0.82em; cursor: pointer; border-radius: 999px; border: 1px solid var(--line); background: #fff; padding: 0.3rem 0.6rem; }
+      .gift-list button:hover { background: var(--cream); }
+
+      /* map */
+      .zones { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+      .zone {
+        border: 1px solid var(--line); border-radius: 16px; padding: 0.8rem; background: #fff;
+        display: flex; flex-direction: column; gap: 0.35rem;
+      }
+      .zone .bar { height: 0.5rem; border-radius: 999px; }
+      .zone h3 { margin: 0; font-family: Georgia, serif; font-size: 1.05em; }
+
+      #err {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        background: #fff6f6; border: 1px solid #f0c6c6; color: #a13c3c;
+        padding: 1rem 1.2rem; border-radius: 14px; max-width: 32rem; z-index: 99; display: none;
+        font-size: 0.9em; box-shadow: var(--shadow);
+      }
+      @media (max-width: 34rem) {
+        #menu button .label { display: none; }
+        #menu button { padding: 0.44rem 0.6rem; }
+        #menu button .ic { margin: 0; font-size: 1.15em; }
+        .grid { grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); }
+        #prompt { bottom: 9.5rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+      }
+      body.reduce-motion #toast { transition: none; }
+      body.calm { --meadow: #8fbf9a; --blossom: #d99a9e; --sun: #e9c85f; --sky: #8fb6c9; }
+      body.calm #world { filter: saturate(0.82) contrast(1.06); }
+    </style>
+  </head>
+  <body>
+    <canvas id="world" aria-label="Sunshine Meadows village"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+
+    <header id="hud">
+      <div class="pill" id="clockPill">
+        <span class="dot" id="clockDot"></span>
+        <span id="dayLabel">Day 1</span>
+        <span class="sep">·</span>
+        <span id="timeLabel">Morning</span>
+      </div>
+      <div class="pill" id="coinPill"><span class="coin" aria-hidden="true"></span><strong id="coins">30</strong><span class="muted" style="font-size:0.85em">Sun Coins</span></div>
+      <nav id="menu">
+        <button type="button" data-open="bag"><span class="ic" aria-hidden="true">◇</span><span class="label">Bag</span></button>
+        <button type="button" data-open="journal"><span class="ic" aria-hidden="true">✦</span><span class="label">Journal</span></button>
+        <button type="button" data-open="map"><span class="ic" aria-hidden="true">⌘</span><span class="label">Map</span></button>
+        <button type="button" data-open="homepanel"><span class="ic" aria-hidden="true">⌂</span><span class="label">Home</span></button>
+        <button type="button" data-open="shop"><span class="ic" aria-hidden="true">◎</span><span class="label">Stall</span></button>
+        <button type="button" data-open="dress"><span class="ic" aria-hidden="true">✂</span><span class="label">Dress</span></button>
+        <button type="button" data-open="settings"><span class="ic" aria-hidden="true">⚙</span><span class="label">Settings</span></button>
+      </nav>
+    </header>
+
+    <div id="hint" hidden></div>
+    <div id="prompt" hidden><kbd id="promptKey">E</kbd><span class="txt" id="promptText"></span></div>
+    <div id="toast" role="status" aria-live="polite"><div class="eyebrow">A Little Moment</div><div class="body" id="toastBody"></div></div>
+
+    <div id="touch" hidden>
+      <button id="actBtn" type="button">Look</button>
+    </div>
+    <div id="joy" hidden><div id="joyRing"><div id="joyNub"></div></div></div>
+    <div id="hintDrag">Hold and drag to walk · tap to head somewhere</div>
+    <button id="exitHome" type="button" hidden>Leave the house</button>
+    <div id="reactBubble" hidden><span id="reactGlyph">!</span></div>
+
+    <div id="sheet" class="sheet" hidden><div class="card" id="sheetCard"></div></div>
+
+    <div id="creator" hidden>
+      <div class="card">
+        <div class="brandmark">
+          <div class="sun" aria-hidden="true"></div>
+          <div>
+            <h1>Sunshine Meadows</h1>
+            <div class="tag">Where little moments grow.</div>
+          </div>
+        </div>
+        <p class="sub">Make yourself at home. You can change any of this later — the village never minds.</p>
+        <label class="field" for="pname">Your name</label>
+        <input id="pname" type="text" maxlength="16" placeholder="Wander" autocomplete="off" />
+        <label class="field">Skin</label>
+        <div class="opt-grid" id="optSkin"></div>
+        <label class="field">Gender</label>
+        <div class="opt-grid" id="optGender"></div>
+        <label class="field">Hair</label>
+        <div class="opt-grid" id="optHair"></div>
+        <label class="field">Hair colour</label>
+        <div class="opt-grid" id="optHairColor"></div>
+        <label class="field">Outfit</label>
+        <div class="opt-grid" id="optOutfit"></div>
+        <label class="field">Hat</label>
+        <div class="opt-grid" id="optHat"></div>
+        <label class="field">Shoes</label>
+        <div class="opt-grid" id="optShoes"></div>
+        <div class="row end" style="margin-top:1.2rem">
+          <span class="preview-hint" id="ctlHint">Hold and drag anywhere to walk · tap the world to head there · E interacts</span>
+          <button class="btn primary" id="beginBtn" type="button">Step into the meadow</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="err"></div>
+    <script type="module" src="client.js"></script>
+  </body>
+</html>
